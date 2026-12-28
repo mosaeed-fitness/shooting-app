@@ -2808,8 +2808,13 @@ function exportDaily(){
   toast('تم تصدير التقرير');
 }
 function viewPrec(){
+  const allHit=function(x){
+    const sh=(x.shots||[]);
+    if(!sh.length)return false;
+    return sh.every(function(q){return isRectFace(x.face)? !!q.on : (q.s||0)>=1;});
+  };
   const rows=S.shooters.map(function(s){
-    const ss=(s.sessions||[]).slice();
+    const ss=(s.sessions||[]).filter(allHit);
     let best=null;
     ss.forEach(function(x){
       const a=accCmOf(x);
@@ -2819,11 +2824,13 @@ function viewPrec(){
     const hits=ss.reduce(function(a,x){return a+((x.hits!=null)?x.hits:0);},0);
     return {s:s,best:best,acc:(best?accCmOf(best):null),hits:hits,sess:ss.length};
   }).filter(function(r){return r.acc!=null;}).sort(function(a,b){return a.acc-b.acc;});
+  const skipped=S.shooters.length-rows.length;
   let h=stepBar('تحليل الدقة','ترتيب الرماة بالأدق: المسافة من منتصف مثلث أقرب ٣ طلقات لحد سنتر الهدف — الأقل أفضل.');
   h+='<div class="hero"><div class="lbl">تحليل الدقة</div><div class="big" style="font-size:24px">ترتيب أفضل رامي</div>'+
     '<div class="sub">الدقة = أقرب ٣ طلقات لبعض → المثلث بينهم → منتصف المثلث → بعده عن سنتر الهدف بالسنتيمتر. الأقل أفضل.</div></div>';
+  h+='<div class="gnote" style="margin:0 0 10px">الترتيب هنا للرماة اللي كل طلقاتهم إصابة — عشان الرقم يبقى مقارنة عادلة. '+(skipped?('فيه <span class="num">'+skipped+'</span> رامي عندهم طلقات خارج، مش داخلين في المقارنة دي.'):'')+'</div>';
   if(!rows.length){
-    h+='<div class="empty">لسه مفيش نتايج فيها ٣ إصابات على الأقل.</div>';
+    h+='<div class="empty">لسه مفيش نتايج كلها إصابة بـ٣ طلقات على الأقل.</div>';
   }else{
     rows.forEach(function(r,i){
       const medal=i===0?'🥇':(i===1?'🥈':(i===2?'🥉':String(i+1)));
