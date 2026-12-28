@@ -395,6 +395,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .act .tt{font-size:13.5px;font-weight:800;line-height:1.25}
 .act .st{font-size:11px;color:var(--mut);line-height:1.35}
 .act.span2{grid-column:span 2;flex-direction:row;align-items:center;gap:10px;min-height:60px}
+
+.chartBox{margin-top:10px}
+.chartHd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;margin-bottom:4px}
+.pchart{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
+@media print{.pchart{background:#fff!important}.chartBox{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -1051,6 +1056,7 @@ function viewShFile(id){
      tile('دقة التجميع',(bestAcc!=null?bestAcc+' سم':'—'),'')+
      tile('آخر فرق',(delta!=null?((delta>0?'+':'')+delta):'—'),'')+
    '</div>';
+  h+=progCharts(s);
   if(bestSess&&bestAcc!=null){
     h+='<div class="item" style="margin-top:12px;text-align:center"><div style="font-weight:900;margin-bottom:6px">دقة التجميع — أقرب ٣ طلقات</div>'+
        '<div style="display:flex;justify-content:center">'+faceSVGFor(bestSess.face||'circles',bestSess.shots,280,true)+'</div>'+
@@ -2082,6 +2088,55 @@ function sessionCmAvg(shots,face){
   if(!v.length)return null;
   return Math.round((v.reduce((a,b)=>a+b,0)/v.length)*10)/10;
 }
+/* ============ مخطط التطور ============ */
+function shortDate(x){
+  const t=whenOf(x)||x.created||'';
+  const d=new Date(t);
+  if(isNaN(d.getTime()))return '';
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+}
+function lineChart(list,get,label,unit,color,invert){
+  const pts=[];
+  list.forEach(function(x,i){const v=get(x);if(v!=null&&isFinite(v))pts.push({v:+v,d:shortDate(x),i:i});});
+  if(pts.length<2)return '';
+  const W=320,H=118,PL=30,PR=8,PT=16,PB=26;
+  let min=Math.min.apply(null,pts.map(function(p){return p.v;})), max=Math.max.apply(null,pts.map(function(p){return p.v;}));
+  if(max===min){max=min+1;min=Math.max(0,min-1);}
+  const pw=W-PL-PR, ph=H-PT-PB;
+  const X=function(i){return pts.length===1?PL+pw/2:PL+(pw*i)/(pts.length-1);};
+  const Y=function(v){return PT+ph*(1-(v-min)/(max-min));};
+  let g='<svg viewBox="0 0 '+W+' '+H+'" class="pchart" preserveAspectRatio="xMidYMid meet">';
+  g+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#0f1416"/>';
+  for(let k=0;k<=2;k++){
+    const yy=PT+ph*k/2;
+    g+='<line x1="'+PL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+yy.toFixed(1)+'" stroke="#252d31" stroke-width="1"/>';
+  }
+  g+='<polyline fill="none" stroke="'+color+'" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="'+
+     pts.map(function(p,i){return X(i).toFixed(1)+','+Y(p.v).toFixed(1);}).join(' ')+'"/>';
+  pts.forEach(function(p,i){
+    g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="3.2" fill="'+color+'" stroke="#0f1416" stroke-width="1.4"/>';
+  });
+  const last=pts[pts.length-1];
+  g+='<text x="'+(X(pts.length-1)-4).toFixed(1)+'" y="'+(Y(last.v)-8).toFixed(1)+'" font-size="11" font-weight="700" fill="'+color+'" text-anchor="end">'+last.v+'</text>';
+  g+='<text x="'+(PL-5)+'" y="'+(PT+4)+'" font-size="9.5" fill="#8e9ba1" text-anchor="end">'+max+'</text>';
+  g+='<text x="'+(PL-5)+'" y="'+(PT+ph+4)+'" font-size="9.5" fill="#8e9ba1" text-anchor="end">'+min+'</text>';
+  const idx=[0,Math.floor((pts.length-1)/2),pts.length-1].filter(function(v,i,a){return a.indexOf(v)===i;});
+  idx.forEach(function(i){
+    g+='<text x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" font-size="9" fill="#8e9ba1" text-anchor="middle">'+pts[i].d+'</text>';
+  });
+  g+='</svg>';
+  return '<div class="chartBox"><div class="chartHd"><span>'+esc(label)+'</span><span class="hintline">'+esc(unit)+'</span></div>'+g+'</div>';
+}
+function progCharts(sh){
+  const list=(sh.sessions||[]).slice().sort(function(a,b){return String(whenOf(a)).localeCompare(String(whenOf(b)));});
+  if(list.length<2)return '';
+  const hitsChart=lineChart(list,function(x){return (x.hits!=null?x.hits:(x.shots||[]).length);},'الإصابات في كل رماية','عدد','#e3aa4d');
+  const accChart=lineChart(list,function(x){return accCmOf(x);},'دقة التجميع في كل رماية','سنتيمتر — الأقل أفضل','#7fb3c8');
+  if(!hitsChart&&!accChart)return '';
+  return '<div class="sec"><h2>التطور عبر الرميات</h2><span class="cnt"><span class="num">'+list.length+'</span> رماية</span></div>'+
+    '<div class="item"><div class="hintline" style="margin-bottom:8px">كل نقطة رماية واحدة، من الأقدم للأحدث. الخط الذهبي إصابات، والخط الأزرق دقة التجميع.</div>'+
+    hitsChart+accChart+'</div>';
+}
 /* ============ دقة التجميع: أقرب ٣ طلقات ============ */
 function trioOf(shots,face){
   const hits=(shots||[]).filter(function(s){return isRectFace(face)? !!s.on : (s.s||0)>=1;});
@@ -2247,6 +2302,7 @@ function viewReport(){
      '<div class="kv"><span>متوسط البعد عن السنتر</span><b>'+(x.cmAvg!=null?('<span class="num">'+x.cmAvg+'</span> سم'):'—')+'</b></div>'+
      '<div class="kv"><span>دقة التجميع (أقرب ٣ طلقات)</span><b>'+(accCmOf(x)!=null?('<span class="num">'+accCmOf(x)+'</span> سم'):'—')+'</b></div>'+
      '</div>';
+  h+=progCharts(sh);
   if(sh.safety&&sh.safety.v)h+='<div class="item" style="border-color:#5a1f1f;background:#1c0f0f;color:#ff8f8f;font-weight:800">⚠ أخل بقواعد أمن الميدان'+(sh.safety.note?(' — '+esc(sh.safety.note)):'')+'</div>';
   h+=reportFaceBlock(x);
   if(shots.length){
