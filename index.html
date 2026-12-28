@@ -2102,16 +2102,18 @@ function trioMarkup(shots,fid,size){
   if(!t)return '';
   const p=t.pts;
   let s='<g class="trio">';
-  s+='<polygon points="'+p.map(function(q){return q.x.toFixed(3)+','+q.y.toFixed(3);}).join(' ')+'" fill="rgba(224,161,60,.18)" stroke="#e0a13c" stroke-width="0.012" stroke-linejoin="round"/>';
+  s+='<polygon points="'+p.map(function(q){return q.x.toFixed(3)+','+q.y.toFixed(3);}).join(' ')+'" fill="rgba(224,161,60,.22)" stroke="#e0a13c" stroke-width="0.020" stroke-linejoin="round"/>';
   p.forEach(function(q){
-    s+='<circle cx="'+q.x.toFixed(3)+'" cy="'+q.y.toFixed(3)+'" r="0.030" fill="none" stroke="#e0a13c" stroke-width="0.010"/>';
+    s+='<circle cx="'+q.x.toFixed(3)+'" cy="'+q.y.toFixed(3)+'" r="0.045" fill="none" stroke="#e0a13c" stroke-width="0.016"/>';
   });
-  s+='<line x1="'+t.cx.toFixed(3)+'" y1="'+t.cy.toFixed(3)+'" x2="'+t.centre.x.toFixed(3)+'" y2="'+t.centre.y.toFixed(3)+'" stroke="#e0a13c" stroke-width="0.009" stroke-dasharray="0.035 0.022"/>';
-  s+='<circle cx="'+t.cx.toFixed(3)+'" cy="'+t.cy.toFixed(3)+'" r="0.018" fill="#e0a13c"/>';
-  s+='<circle cx="'+t.centre.x.toFixed(3)+'" cy="'+t.centre.y.toFixed(3)+'" r="0.014" fill="none" stroke="#e0a13c" stroke-width="0.009"/>';
+  s+='<line x1="'+t.cx.toFixed(3)+'" y1="'+t.cy.toFixed(3)+'" x2="'+t.centre.x.toFixed(3)+'" y2="'+t.centre.y.toFixed(3)+'" stroke="#e0a13c" stroke-width="0.014" stroke-dasharray="0.05 0.03"/>';
+  s+='<circle cx="'+t.cx.toFixed(3)+'" cy="'+t.cy.toFixed(3)+'" r="0.028" fill="#e0a13c" stroke="#0a0d0e" stroke-width="0.008"/>';
+  s+='<circle cx="'+t.centre.x.toFixed(3)+'" cy="'+t.centre.y.toFixed(3)+'" r="0.022" fill="none" stroke="#e0a13c" stroke-width="0.012"/>';
   if((size||0)>=170){
-    const mx=(t.cx+t.centre.x)/2, my=(t.cy+t.centre.y)/2;
-    s+='<text x="'+mx.toFixed(3)+'" y="'+(my-0.045).toFixed(3)+'" font-size="0.105" fill="#e0a13c" text-anchor="middle" font-family="system-ui,Tahoma,sans-serif" font-weight="700">'+t.cm+' سم</text>';
+    const lx=t.cx, ly=t.cy-0.13;
+    const w=0.115*(String(t.cm).length+3);
+    s+='<rect x="'+(lx-w/2).toFixed(3)+'" y="'+(ly-0.075).toFixed(3)+'" width="'+w.toFixed(3)+'" height="0.11" rx="0.03" fill="#0a0d0e" opacity="0.85"/>';
+    s+='<text x="'+lx.toFixed(3)+'" y="'+(ly+0.01).toFixed(3)+'" font-size="0.095" fill="#e0a13c" text-anchor="middle" font-family="system-ui,Tahoma,sans-serif" font-weight="800">'+t.cm+' سم</text>';
   }
   return s+'</g>';
 }
