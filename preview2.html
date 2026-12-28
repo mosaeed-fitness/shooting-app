@@ -2827,48 +2827,34 @@ function exportDaily(){
   toast('تم تصدير التقرير');
 }
 function viewPrec(){
-  const allHit=function(x){
-    const sh=(x.shots||[]);
-    if(!sh.length)return false;
-    return sh.every(function(q){return isRectFace(x.face)? !!q.on : (q.s||0)>=1;});
-  };
   const rows=S.shooters.map(function(s){
     const ssAll=(s.sessions||[]);
-    const ss=ssAll.filter(allHit);
     let best=null;
-    ss.forEach(function(x){
+    ssAll.forEach(function(x){
       const a=accCmOf(x);
       if(a==null)return;
       if(!best||a<accCmOf(best))best=x;
     });
-    let qual=!!best;
-    if(!best){
-      ssAll.forEach(function(x){
-        const a=accCmOf(x);
-        if(a==null)return;
-        if(!best||a<accCmOf(best))best=x;
-      });
-    }
     const hits=ssAll.reduce(function(a,x){return a+((x.hits!=null)?x.hits:0);},0);
-    return {s:s,best:best,acc:(best?accCmOf(best):null),hits:hits,sess:ssAll.length,qual:qual};
+    const bh=best?(best.hits!=null?best.hits:0):0;
+    const bp=best?(best.planned||0):0;
+    return {s:s,best:best,acc:(best?accCmOf(best):null),hits:hits,sess:ssAll.length,bh:bh,bp:bp,full:(bp>0&&bh>=bp)};
   }).filter(function(r){return r.acc!=null;}).sort(function(a,b){
-    if(a.qual!==b.qual)return a.qual?-1:1;
     return a.acc-b.acc;
   });
-  const skipped=rows.filter(function(r){return !r.qual;}).length;
   let h=stepBar('تحليل الدقة','ترتيب الرماة بالأدق: المسافة من منتصف مثلث أقرب ٣ طلقات لحد سنتر الهدف — الأقل أفضل.');
   h+='<div class="hero"><div class="lbl">تحليل الدقة</div><div class="big" style="font-size:24px">ترتيب أفضل رامي</div>'+
     '<div class="sub">الدقة = أقرب ٣ طلقات لبعض → المثلث بينهم → منتصف المثلث → بعده عن سنتر الهدف بالسنتيمتر. الأقل أفضل.</div></div>';
-  h+='<div class="gnote" style="margin:0 0 10px">الترتيب الأساسي للرماة اللي كل طلقاتهم إصابة — عشان الرقم يبقى مقارنة عادلة.'+(skipped?(' اللي عندهم طلقات خارج بيتحسبلهم نفس الرقم بس تحت، ومش بينافسوا على المركز الأول.'):'')+'</div>';
+  h+='<div class="gnote" style="margin:0 0 10px">الرقم ده بيقيس <b>جودة التجميع</b> بس — مش عدد الإصابات. الرامي اللي ضيّع طلقة أو اتنين ممكن يكون تجميعه أحسن من اللي جاب كل حاجة، والترتيب العام بيفضل بعدد الإصابات الأول.</div>';
   if(!rows.length){
     h+='<div class="empty">لسه مفيش نتايج كلها إصابة بـ٣ طلقات على الأقل.</div>';
   }else{
     rows.forEach(function(r,i){
-      const medal=(!r.qual?'•':(i===0?'🥇':(i===1?'🥈':(i===2?'🥉':String(i+1)))));
+      const medal=(i===0?'🥇':(i===1?'🥈':(i===2?'🥉':String(i+1))));
       h+='<div class="item"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px">'+
         '<div style="font-weight:800;font-size:15.5px">'+medal+' '+esc(r.s.name||'بدون اسم')+'</div>'+
         '<div class="pill g"><span class="num">'+r.acc+'</span> سم</div></div>'+
-        '<div class="hintline" style="margin-top:6px">أفضل تجميع من <span class="num">'+r.sess+'</span> نتيجة • إجمالي الإصابات <span class="num">'+r.hits+'</span>'+(r.qual?'':' • <b>عنده طلقات خارج</b>')+'</div>'+
+        '<div class="hintline" style="margin-top:6px">'+(r.bp?('<span class="num">'+r.bh+'</span> من <span class="num">'+r.bp+'</span> إصابة في أحسن رماية'):('إصابات <span class="num">'+r.hits+'</span>'))+(r.full?' • <b style="color:var(--ok)">كل طلقاته إصابة</b>':'')+'</div>'+
         (r.best?('<div style="display:flex;justify-content:center;margin-top:10px">'+faceSVGFor(r.best.face||'circles',r.best.shots,260,true)+'</div>'):'')+
         '</div>';
     });
